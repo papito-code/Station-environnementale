@@ -1,0 +1,3 @@
+C:\Users\Abdramane\Documents\MCUXpressoIDE_25.6.136\workspace\Projet_Station_Env\drivers/fsl_clock.h:639:20:CLOCK_EnableClock	16	static
+C:\Users\Abdramane\Documents\MCUXpressoIDE_25.6.136\workspace\Projet_Station_Env\drivers/fsl_port.h:346:20:PORT_SetPinMux	24	static
+../board/pin_mux.c:60:6:BOARD_InitPins	8	static

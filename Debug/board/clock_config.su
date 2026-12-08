@@ -1,0 +1,11 @@
+C:\Users\Abdramane\Documents\MCUXpressoIDE_25.6.136\workspace\Projet_Station_Env\drivers/fsl_clock.h:850:20:CLOCK_SetRunModeSysClkConfig	16	static
+C:\Users\Abdramane\Documents\MCUXpressoIDE_25.6.136\workspace\Projet_Station_Env\drivers/fsl_clock.h:864:20:CLOCK_SetHsrunModeSysClkConfig	16	static
+C:\Users\Abdramane\Documents\MCUXpressoIDE_25.6.136\workspace\Projet_Station_Env\drivers/fsl_clock.h:878:20:CLOCK_GetCurSysClkConfig	16	static
+C:\Users\Abdramane\Documents\MCUXpressoIDE_25.6.136\workspace\Projet_Station_Env\drivers/fsl_clock.h:1394:20:CLOCK_SetXtal0Freq	16	static
+C:\Users\Abdramane\Documents\MCUXpressoIDE_25.6.136\workspace\Projet_Station_Env\drivers/fsl_smc.h:260:20:SMC_SetPowerModeProtection	16	static
+C:\Users\Abdramane\Documents\MCUXpressoIDE_25.6.136\workspace\Projet_Station_Env\drivers/fsl_smc.h:279:33:SMC_GetPowerModeState	16	static
+../board/clock_config.c:64:13:CLOCK_CONFIG_SetScgOutSel	16	static
+../board/clock_config.c:80:13:CLOCK_CONFIG_FircSafeConfig	40	static
+../board/clock_config.c:210:6:BOARD_BootClockRUN	16	static
+../board/clock_config.c:357:6:BOARD_BootClockHSRUN	16	static
+../board/clock_config.c:481:6:BOARD_BootClockVLPR	8	static
