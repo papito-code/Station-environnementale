@@ -24,7 +24,10 @@
 #define TD3_I2C_BAUDRATE_HZ (100000U)
 
 /* TD4 : contrôleur UART du MKL28Z + interface XBee */
+#include "xbee_uart.h"
 
+/* 1 = carte émettrice ; 0 = carte réceptrice */
+#define MODE_EMETTEUR  1
 
 /* TD5 : noyau FreeRTOS et gestion des tâches */
 #include "fsl_gpio.h"
@@ -95,6 +98,9 @@ int main(void)
 	    //Variables bmp280
 	    int32_t centiC = 0;
 		int32_t magnitude;
+
+		//Variables xBee
+		uint8_t caractere;
 
 
 	    /*  ---------------------------------------------------------
@@ -202,9 +208,11 @@ int main(void)
 
 			PRINTF("Echec identification BMP280, status=%d\r\n", (int)status);
 			PRINTF("Verifier 3.3V, GND, SDA, SCL, CSB, SDO et adresse. \r\n");
-			while (1) { }
+			//while (1) { } // a adapter au projet
 		}
 		PRINTF("BMP280 identifie (Chip ID 0x58). \r\n");
+
+
 
 #if 0 // a modifier pour adapter au projet
 		while (1)
@@ -227,6 +235,53 @@ int main(void)
 		}
 
 #endif
+
+
+#if 0//a modifier pour adapter au projet 				xbee
+		if (XBEE_UART_Init() != kStatus_Success)
+		    {
+		        PRINTF("ERREUR : UART2 n'a pas pu etre initialise. \r\n");
+		        while (1)
+		        {
+		        }
+		    }
+
+#if MODE_EMETTEUR
+
+		PRINTF("Mode EMETTEUR. \r\n");
+
+		while (1)
+		{
+			PRINTF("Appuyez sur une touche pour envoyer un message. \r\n");
+			GETCHAR();
+
+			XBEE_UART_SendString("Bonjour depuis la FRDM -KL28Z ! \r\n");
+			PRINTF("Message remis a UART2/XBee local. Verifiez XCTUdistant. \r\n\r\n");
+		}
+
+#else
+
+		PRINTF("Mode RECEPTEUR. \r\n");
+		PRINTF("Attente de caracteres provenant du XBee... \r\n\r\n");
+
+		while (1)
+		{
+			if (XBEE_UART_ReadByte(&caractere) == kStatus_Success)
+			{
+				/* Chaque octet reçu par UART2 est recopié sur la console
+	OpenSDA. */
+				PRINTF("%c", caractere);
+			}
+		}
+
+#endif
+#endif
+
+
+
+
+
+
 
 
 
