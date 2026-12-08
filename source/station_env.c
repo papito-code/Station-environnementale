@@ -14,7 +14,14 @@
 #include "fsl_rtc.h"
 
 /* TD3 : contrôleur I2C du MKL28Z + module BMP280 */
+#include "fsl_clock.h"
+#include "fsl_lpi2c.h"
+#include "fsl_common.h"
+#include "bmp280.h"
+#include "td3_delay.h"
 
+#define TD3_I2C_BASE        LPI2C1
+#define TD3_I2C_BAUDRATE_HZ (100000U)
 
 /* TD4 : contrôleur UART du MKL28Z + interface XBee */
 
@@ -25,6 +32,23 @@
 
 #include "FreeRTOS.h"
 #include "task.h"
+
+static void TD3_InitI2C(void)
+{
+    lpi2c_master_config_t masterConfig;
+    uint32_t sourceClockHz;
+    CLOCK_EnableClock(kCLOCK_PortC);
+    PORT_SetPinMux(PORTC, 1U, kPORT_MuxAlt2); /* PTC1 -> SCL */
+    PORT_SetPinMux(PORTC, 2U, kPORT_MuxAlt2); /* PTC2 -> SDA */
+
+    /* Signature et choix horloge a confirmer avec SDK KL28 du laboratoire. */
+    CLOCK_SetIpSrcDiv(kCLOCK_Lpi2c1, kCLOCK_IpSrcFircAsync, 0U, 0U);
+    sourceClockHz = CLOCK_GetIpFreq(kCLOCK_Lpi2c1);
+
+    LPI2C_MasterGetDefaultConfig(&masterConfig);
+    masterConfig.baudRate_Hz = TD3_I2C_BAUDRATE_HZ;
+    LPI2C_MasterInit(TD3_I2C_BASE, &masterConfig, sourceClockHz);
+}
 
 
 static void Task_LED(void *pvParameters)
@@ -63,10 +87,15 @@ static void Task_Message(void *pvParameters)
 
 int main(void)
 {
-
+		//Variables RTC
 	    rtc_datetime_t date = {0};
 	    rtc_config_t rtcConfig;
 	    status_t status;
+
+	    //Variables bmp280
+	    int32_t centiC = 0;
+		int32_t magnitude;
+
 
 	    /*  ---------------------------------------------------------
 	     * Initialisation de la carte et de la console
@@ -119,8 +148,8 @@ int main(void)
 	    /* À partir d'ici, le périphérique commence à compter le temps. */
 	    RTC_StartTimer(RTC);
 
-	    //ligne 122 a 159 A adpater au projet
-#if 0
+
+#if 0 //A adpater au projet
 
 	    PRINTF("RTC initialisee a 00:00:00. \r\n\r\n");
 
@@ -159,7 +188,51 @@ int main(void)
 #endif
 
 
-#if 0 //ancien code td5, a adapter au projet
+
+
+
+
+	    PRINTF("LPI2C1 -100 kHz\r\n");
+		TD3_InitI2C();
+
+		status = BMP280_Init(TD3_I2C_BASE);
+		if (status != kStatus_Success)
+		{
+			//PRINTF("Echec identification BMP280, status=%ld \r\n", (long)status);
+
+			PRINTF("Echec identification BMP280, status=%d\r\n", (int)status);
+			PRINTF("Verifier 3.3V, GND, SDA, SCL, CSB, SDO et adresse. \r\n");
+			while (1) { }
+		}
+		PRINTF("BMP280 identifie (Chip ID 0x58). \r\n");
+
+#if 0 // a modifier pour adapter au projet
+		while (1)
+		{
+			status = BMP280_ReadTemperatureCentiC(TD3_I2C_BASE, &centiC);
+			if (status == kStatus_Success)
+			{
+				magnitude = (centiC < 0) ? -centiC : centiC;
+				PRINTF("Temperature : %s%d.%c%c deg C\r\n",
+					   (centiC < 0) ? "-" : "",
+					   (int)(magnitude / 100),
+					   (int)('0' + (magnitude / 10) % 10),
+					   (int)('0' + magnitude % 10));
+			}
+			else
+			{
+				PRINTF("Erreur lecture BMP280, status=%ld \r\n", (long)status);
+			}
+			TD3_DelayMs(2000U);
+		}
+
+#endif
+
+
+
+
+
+
     /*
      * Préparation de la broche de la LED rouge.
      * Nous réutilisons les macros de la FRDM -KL28Z utilisées au TD1 et
@@ -214,4 +287,4 @@ expliquées au chapitre 4.
 
 }
 
-#endif
+
