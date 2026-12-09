@@ -34,7 +34,14 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
-/* TD5 : le prototype et le corps de la tâche de mesure. */
+/* ================================================================
+ * PROTOTYPES
+ * ================================================================ */
+/* TD5 : prototypes des deux tâches */
+static void Task_Mesure(void *pvParameters);
+static void Task_LED(void *pvParameters);
+
+/* TD5 : Le corps de la tâche de mesure. */
 static void Task_Mesure(void *pvParameters)
 {
 	/* TD2 : déclarer la variable/structure nécessaire pour recevoir l'heure. */
@@ -74,13 +81,13 @@ static void Task_Mesure(void *pvParameters)
 		/* TD2 + TD3 + chapitre 12 : construire le message HH:MM:SS + température avec un formatage
 		borné et vérifier le résultat. */
 		int longueur = snprintf(message, sizeof message,
-				"[%02u:%02u:%02u] Temperature : %s%d.%02d deg C\r\n",
-				(unsigned int)date.hour,
-				(unsigned int)date.minute,
-				(unsigned int)date.second,
-				(centiC < 0) ? "-" : "",
-				(int)(magnitude / 100),
-				(int)(magnitude % 100));
+						"[%02u:%02u:%02u] Temperature : %s%d.%d deg C\r\n",
+						(unsigned int)date.hour,
+						(unsigned int)date.minute,
+						(unsigned int)date.second,
+						(centiC < 0) ? "-" : "",
+						(int)(magnitude / 100),
+						(int)((magnitude / 10) % 10));
 
 		/* TD1/TD2 : afficher le message sur la console OpenSDA. */
 		if (longueur < 0 || (size_t)longueur >= sizeof message)
@@ -224,14 +231,14 @@ int main(void)
 
 
 
-		/* TD5 : créer Task_Mesure avec tous les paramètres requis. */
+		/* TD5 : initialiser la LED rouge. */
 		CLOCK_EnableClock(kCLOCK_PortE);
 		PORT_SetPinMux(BOARD_LED_RED_GPIO_PORT,
 					   BOARD_LED_RED_GPIO_PIN,
 					   kPORT_MuxAsGpio);
 		LED_RED_INIT(LOGIC_LED_OFF);
 
-
+		/* TD5 : créer Task_Mesure avec tous les paramètres requis. */
 		if (xTaskCreate(Task_Mesure,
 								"Task_Mesure",
 								256U,

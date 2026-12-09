@@ -3,8 +3,7 @@
 #include "fsl_clock.h"
 #include <stddef.h>
 #include <stdbool.h>
-#include "FreeRTOS.h"
-#include "task.h"
+
 
 #define BMP280_REG_ID         (0xD0U)
 #define BMP280_CHIP_ID        (0x58U)
@@ -20,6 +19,15 @@ static uint16_t g_digT1;
 static int16_t g_digT2;
 static int16_t g_digT3;
 static bool g_ready = false;
+
+static void BMP280_DelayUs(uint32_t us)
+{
+    volatile uint32_t count = us * (CLOCK_GetCoreSysClkFreq() / 4000000U);
+    while (count > 0U)
+    {
+        count--;
+    }
+}
 
 static status_t BMP280_ReadBytes(LPI2C_Type *base, uint8_t reg,
                                 uint8_t *buffer, size_t length)
@@ -105,13 +113,13 @@ BMP280_CTRL_TEMP_FORCED);
     if (status != kStatus_Success) return status;
 
     /* Delai conservateur et controle du bit measuring de 0xF3. */
-    vTaskDelay(pdMS_TO_TICKS(10U) + 1U);
+    BMP280_DelayUs(10000U);
     for (tries = 0U; tries < 20U; ++tries)
     {
         status = BMP280_ReadBytes(base, BMP280_REG_STATUS, &state, 1U);
         if (status != kStatus_Success) return status;
         if ((state & 0x08U) == 0U) break;
-        vTaskDelay(pdMS_TO_TICKS(5U) + 1U);
+        BMP280_DelayUs(1000U);
     }
     if ((state & 0x08U) != 0U) return kStatus_Fail;
 

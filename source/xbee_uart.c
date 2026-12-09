@@ -21,7 +21,7 @@ status_t XBEE_UART_Init(void)
     config.enableTx = true;
     config.enableRx = true;
 
-    CLOCK_SetIpSrc(kCLOCK_Lpuart2, kCLOCK_IpSrcSircAsync);
+    CLOCK_SetIpSrcDiv(kCLOCK_Lpuart2, kCLOCK_IpSrcFircAsync, 0U, 0U);
     return LPUART_Init(LPUART2, &config, CLOCK_GetIpFreq(kCLOCK_Lpuart2));
 }
 
