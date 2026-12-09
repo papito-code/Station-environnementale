@@ -18,7 +18,7 @@
 #include "fsl_lpi2c.h"
 #include "fsl_common.h"
 #include "bmp280.h"
-#include "td3_delay.h"
+
 
 #define TD3_I2C_BASE        LPI2C1
 #define TD3_I2C_BAUDRATE_HZ (100000U)
@@ -26,8 +26,6 @@
 /* TD4 : contrôleur UART du MKL28Z + interface XBee */
 #include "xbee_uart.h"
 
-/* 1 = carte émettrice ; 0 = carte réceptrice */
-#define MODE_EMETTEUR  1
 
 /* TD5 : noyau FreeRTOS et gestion des tâches */
 #include "fsl_gpio.h"
@@ -36,7 +34,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
-/* TD5 : compléter le prototype et le corps de la tâche de mesure. */
+/* TD5 : le prototype et le corps de la tâche de mesure. */
 static void Task_Mesure(void *pvParameters)
 {
 	/* TD2 : déclarer la variable/structure nécessaire pour recevoir l'heure. */
@@ -226,7 +224,7 @@ int main(void)
 
 
 
-		/* TD5 : créer Task_Mesure. Compléter tous les paramètres requis. */
+		/* TD5 : créer Task_Mesure avec tous les paramètres requis. */
 		CLOCK_EnableClock(kCLOCK_PortE);
 		PORT_SetPinMux(BOARD_LED_RED_GPIO_PORT,
 					   BOARD_LED_RED_GPIO_PIN,
@@ -248,7 +246,7 @@ int main(void)
 				}
 
 
-		/* TD5 : créer Task_LED. Compléter tous les paramètres requis. */
+		/* TD5 : créer Task_LED avec tous les paramètres requis. */
 		if (xTaskCreate(Task_LED,
 						"Task_LED",
 						256U,
