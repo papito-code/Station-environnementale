@@ -1,17 +1,10 @@
-/*
- * bmp280.c
- *
- *  Created on: Dec. 7, 2026
- *      Author: Abdramane
- */
-
-
 #include "bmp280.h"
 #include "fsl_common.h"
 #include "fsl_clock.h"
 #include <stddef.h>
 #include <stdbool.h>
-#include "td3_delay.h"
+#include "FreeRTOS.h"
+#include "task.h"
 
 #define BMP280_REG_ID         (0xD0U)
 #define BMP280_CHIP_ID        (0x58U)
@@ -112,13 +105,13 @@ BMP280_CTRL_TEMP_FORCED);
     if (status != kStatus_Success) return status;
 
     /* Delai conservateur et controle du bit measuring de 0xF3. */
-    TD3_DelayMs(10U);
+    vTaskDelay(pdMS_TO_TICKS(10U) + 1U);
     for (tries = 0U; tries < 20U; ++tries)
     {
         status = BMP280_ReadBytes(base, BMP280_REG_STATUS, &state, 1U);
         if (status != kStatus_Success) return status;
         if ((state & 0x08U) == 0U) break;
-        TD3_DelayMs(1U);
+        vTaskDelay(pdMS_TO_TICKS(5U) + 1U);
     }
     if ((state & 0x08U) != 0U) return kStatus_Fail;
 

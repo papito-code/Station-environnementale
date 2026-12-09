@@ -36,6 +36,90 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+/* TD5 : compléter le prototype et le corps de la tâche de mesure. */
+static void Task_Mesure(void *pvParameters)
+{
+	/* TD2 : déclarer la variable/structure nécessaire pour recevoir l'heure. */
+	rtc_datetime_t date = {0};
+
+	/* TD3 : déclarer la variable utilisée pour recevoir la température. */
+	int32_t centiC = 0;
+	int32_t magnitude;
+	status_t status;
+
+
+	/* Prévoir un espace pour construire le message à afficher/transmettre. */
+	char message[64];
+
+	(void)pvParameters;
+
+	while (1)
+	{
+		/* TD3/BMP280 : lancer la conversion forcee, attendre sa fin et lire la temperature
+		compensee. */
+		status = BMP280_ReadTemperatureCentiC(TD3_I2C_BASE, &centiC);
+		if (status == kStatus_Success)
+		{
+			magnitude = (centiC < 0) ? -centiC : centiC;
+		}
+		else
+		{
+			PRINTF("Erreur lecture BMP280, status=%ld \r\n", (long)status);
+		}
+
+
+		/* TD2 : lire l'heure courante dans la RTC. */
+		RTC_GetDatetime(RTC, &date);
+
+
+		/* TD2 + TD3 + chapitre 12 : construire le message HH:MM:SS + température avec un formatage
+		borné et vérifier le résultat. */
+		int longueur = snprintf(message, sizeof message,
+				"[%02u:%02u:%02u] Temperature : %s%d.%02d deg C\r\n",
+				(unsigned int)date.hour,
+				(unsigned int)date.minute,
+				(unsigned int)date.second,
+				(centiC < 0) ? "-" : "",
+				(int)(magnitude / 100),
+				(int)(magnitude % 100));
+
+		/* TD1/TD2 : afficher le message sur la console OpenSDA. */
+		if (longueur < 0 || (size_t)longueur >= sizeof message)
+		{
+			PRINTF("Erreur de formatage ou message tronque\r\n");
+		}
+		else
+		{
+			PRINTF("%s", message);
+		}
+
+		/* TD4 : transmettre exactement le même message au XBee. */
+		XBEE_UART_SendString(message);
+
+
+
+		/* TD5 : attendre ~5 s en convertissant les millisecondes en ticks. */
+		vTaskDelay(pdMS_TO_TICKS(5000U));
+	}
+}
+
+/* TD5 : tâche indépendante de clignotement. */
+static void Task_LED(void *pvParameters)
+{
+    (void)pvParameters;
+
+    while (1)
+    {
+    	/* TD5 : changer l'état de la LED rouge de la FRDM-KL28Z. */
+        LED_RED_TOGGLE();
+
+        /* TD5 : attendre ~500 ms (convertir en ticks) sans monopoliser le CPU. */
+        vTaskDelay(pdMS_TO_TICKS(500U));
+    }
+}
+
+
+
 static void TD3_InitI2C(void)
 {
     lpi2c_master_config_t masterConfig;
@@ -54,69 +138,25 @@ static void TD3_InitI2C(void)
 }
 
 
-static void Task_LED(void *pvParameters)
-{
-    (void)pvParameters;
-
-    for (;;)
-    {
-        /* Inverse l'état de la composante rouge de la LED RGB.  */
-        LED_RED_TOGGLE();
-
-        /*
-         * La tâche LED devient Blocked pendant environ 500 ms.
-         * Une autre tâche peut alors utiliser le processeur.
-         */
-        vTaskDelay(pdMS_TO_TICKS(500U));
-    }
-}
-static void Task_Message(void *pvParameters)
-{
-    uint32_t compteur = 0U;
-
-    (void)pvParameters;
-
-    for (;;)
-    {
-        compteur++;
-
-        PRINTF("Task_Message : compteur = %u \r\n",
-               (unsigned int)compteur);
-
-        /* Message périodique toutes les 2 secondes environ. */
-        vTaskDelay(pdMS_TO_TICKS(2000U));
-    }
-}
 
 int main(void)
 {
-		//Variables RTC
-	    rtc_datetime_t date = {0};
-	    rtc_config_t rtcConfig;
-	    status_t status;
-
-	    //Variables bmp280
-	    int32_t centiC = 0;
-		int32_t magnitude;
-
-		//Variables xBee
-		uint8_t caractere;
-
-
-	    /*  ---------------------------------------------------------
-	     * Initialisation de la carte et de la console
-	     * ---------------------------------------------------------*/
+		/* TD1 : initialisation générale de la FRDM-KL28Z et de la console avec les wrappers du projet
+		qualifié (BOARD_InitPins(), BOARD_BootClockRUN(), BOARD_InitDebugConsole()). */
 	    BOARD_InitPins();
 	    BOARD_BootClockRUN();
 	    BOARD_InitDebugConsole();
 
 	    PRINTF(" \r\n=============================================== \r\n");
-	    PRINTF(" INF1633 - Projejt : Station environnementale \r\n");
-	    PRINTF("===================================================== \r\n\r\n");
+		PRINTF(" INF1633 - Projet : Station environnementale \r\n");
+		PRINTF("===================================================== \r\n\r\n");
 
-	    /*  ---------------------------------------------------------
-	     * Configuration du périphérique RTC
-	     * ---------------------------------------------------------*/
+
+	    /* TD2 : initialiser et régler la RTC. */
+
+		rtc_datetime_t date = {0};
+		rtc_config_t rtcConfig;
+		status_t status;
 
 	    RTC_GetDefaultConfig(&rtcConfig);
 	    RTC_Init(RTC, &rtcConfig);
@@ -153,91 +193,23 @@ int main(void)
 
 	    /* À partir d'ici, le périphérique commence à compter le temps. */
 	    RTC_StartTimer(RTC);
+	    PRINTF("RTC initialisee............OK \r\n");
 
 
-#if 0 //A adpater au projet
-
-	    PRINTF("RTC initialisee a 00:00:00. \r\n\r\n");
-
-
-
-	    /*  ---------------------------------------------------------
-	     * 5. Boucle principale
-	     * ---------------------------------------------------------*/
-
-
-
-	    while (1)
-	    {
-	        PRINTF("Appuyez sur une touche pour afficher l'heure : ");
-
-	        /*
-	         * GETCHAR() attend la réception d'un caractère sur la
-	         * console série. Pendant cette attente, le programme ne
-	         * calcule pas lui -même les secondes de la RTC.
-	         */
-	        (void)GETCHAR();
-
-	        /*
-	         * Lit la date/heure actuellement maintenue par le matériel
-	         * et écrit les valeurs dans la structure date.
-	         */
-	        RTC_GetDatetime(RTC, &date);
-
-	        /* Affichage au format HH:MM:SS avec deux chiffres par champ. */
-	        PRINTF(" \r\nHeure actuelle : %02u:%02u:%02u \r\n\r\n",
-	               (unsigned int) date.hour,
-	               (unsigned int)date.minute,
-	               (unsigned int)date.second);
-	    }
-
-#endif
-
-
-
-
-
-
-	    PRINTF("LPI2C1 -100 kHz\r\n");
+	    /* TD3 : initialiser I2C puis verifier l’ID 0x58 et les coefficients du BMP280. */
 		TD3_InitI2C();
 
 		status = BMP280_Init(TD3_I2C_BASE);
 		if (status != kStatus_Success)
 		{
-			//PRINTF("Echec identification BMP280, status=%ld \r\n", (long)status);
-
 			PRINTF("Echec identification BMP280, status=%d\r\n", (int)status);
 			PRINTF("Verifier 3.3V, GND, SDA, SCL, CSB, SDO et adresse. \r\n");
 			//while (1) { } // a adapter au projet
 		}
-		PRINTF("BMP280 identifie (Chip ID 0x58). \r\n");
+		PRINTF("BMP280 detecte.........OK\r\n");
 
 
-
-#if 0 // a modifier pour adapter au projet
-		while (1)
-		{
-			status = BMP280_ReadTemperatureCentiC(TD3_I2C_BASE, &centiC);
-			if (status == kStatus_Success)
-			{
-				magnitude = (centiC < 0) ? -centiC : centiC;
-				PRINTF("Temperature : %s%d.%c%c deg C\r\n",
-					   (centiC < 0) ? "-" : "",
-					   (int)(magnitude / 100),
-					   (int)('0' + (magnitude / 10) % 10),
-					   (int)('0' + magnitude % 10));
-			}
-			else
-			{
-				PRINTF("Erreur lecture BMP280, status=%ld \r\n", (long)status);
-			}
-			TD3_DelayMs(2000U);
-		}
-
-#endif
-
-
-#if 0//a modifier pour adapter au projet 				xbee
+		/* TD4 : initialiser la liaison UART utilisée par le XBee. */
 		if (XBEE_UART_Init() != kStatus_Success)
 		    {
 		        PRINTF("ERREUR : UART2 n'a pas pu etre initialise. \r\n");
@@ -245,100 +217,56 @@ int main(void)
 		        {
 		        }
 		    }
+		PRINTF("UART/XBee local.........OK\r\n");
 
-#if MODE_EMETTEUR
 
-		PRINTF("Mode EMETTEUR. \r\n");
 
-		while (1)
+		/* TD5 : créer Task_Mesure. Compléter tous les paramètres requis. */
+		CLOCK_EnableClock(kCLOCK_PortE);
+		PORT_SetPinMux(BOARD_LED_RED_GPIO_PORT,
+					   BOARD_LED_RED_GPIO_PIN,
+					   kPORT_MuxAsGpio);
+		LED_RED_INIT(LOGIC_LED_OFF);
+
+
+		if (xTaskCreate(Task_Mesure,
+								"Mesure",
+								256U,
+								NULL,
+								1U,
+								NULL) != pdPASS)
+				{
+					PRINTF("ERREUR : creation de Task_Mesure impossible. \r\n");
+					for (;;)
+					{
+					}
+				}
+
+
+		/* TD5 : créer Task_LED. Compléter tous les paramètres requis. */
+		if (xTaskCreate(Task_LED,
+						"LED",
+						256U,
+						NULL,
+						1U,
+						NULL) != pdPASS)
 		{
-			PRINTF("Appuyez sur une touche pour envoyer un message. \r\n");
-			GETCHAR();
-
-			XBEE_UART_SendString("Bonjour depuis la FRDM -KL28Z ! \r\n");
-			PRINTF("Message remis a UART2/XBee local. Verifiez XCTUdistant. \r\n\r\n");
-		}
-
-#else
-
-		PRINTF("Mode RECEPTEUR. \r\n");
-		PRINTF("Attente de caracteres provenant du XBee... \r\n\r\n");
-
-		while (1)
-		{
-			if (XBEE_UART_ReadByte(&caractere) == kStatus_Success)
+			PRINTF("ERREUR : creation de Task_LED impossible. \r\n");
+			for (;;)
 			{
-				/* Chaque octet reçu par UART2 est recopié sur la console
-	OpenSDA. */
-				PRINTF("%c", caractere);
 			}
 		}
 
-#endif
-#endif
 
+		/* TD5 : démarrer l'ordonnanceur. */
+		PRINTF("Demarrage FreeRTOS.........OK\r\n");
+		vTaskStartScheduler();
 
-
-
-
-
-
-
-
-
-
-
-    /*
-     * Préparation de la broche de la LED rouge.
-     * Nous réutilisons les macros de la FRDM -KL28Z utilisées au TD1 et
-expliquées au chapitre 4.
-     */
-    CLOCK_EnableClock(kCLOCK_PortE);
-    PORT_SetPinMux(BOARD_LED_RED_GPIO_PORT,
-                   BOARD_LED_RED_GPIO_PIN,
-                   kPORT_MuxAsGpio);
-    LED_RED_INIT(LOGIC_LED_OFF);
-
-    PRINTF(" \r\nINF1633  -TD5 FreeRTOS \r\n");
-    PRINTF("Creation des deux taches... \r\n");
-
-    if (xTaskCreate(Task_LED,
-                    "LED",
-                    256U,
-                    NULL,
-                    1U,
-                    NULL) != pdPASS)
-    {
-        PRINTF("ERREUR : creation de Task_LED impossible. \r\n");
-        for (;;)
-        {
-        }
-    }
-
-    if (xTaskCreate(Task_Message,
-                    "Message",
-                    256U,
-                    NULL,
-                    1U,
-                    NULL) != pdPASS)
-    {
-        PRINTF("ERREUR : creation de Task_Message impossible. \r\n");
-        for (;;)
-        {
-        }
-    }
-
-    PRINTF("Demarrage de l'ordonnanceur. \r\n\r\n");
-
-    vTaskStartScheduler();
-
-    /* Normalement jamais atteint. */
-    PRINTF("ERREUR : retour de vTaskStartScheduler(). \r\n");
-
-    for (;;)
-    {
-    }
-
+		/* Cette partie ne devrait normalement pas être atteinte. */
+		PRINTF("ERREUR : retour de vTaskStartScheduler(). \r\n");
+		for (;;)
+		{
+		}
 
 }
 
