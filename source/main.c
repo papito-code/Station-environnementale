@@ -58,14 +58,15 @@ static void Task_Mesure(void *pvParameters)
 		/* TD3/BMP280 : lancer la conversion forcee, attendre sa fin et lire la temperature
 		compensee. */
 		status = BMP280_ReadTemperatureCentiC(TD3_I2C_BASE, &centiC);
-		if (status == kStatus_Success)
+
+		if (status != kStatus_Success)
 		{
-			magnitude = (centiC < 0) ? -centiC : centiC;
+		    PRINTF("Erreur lecture BMP280, status=%ld\r\n", (long)status);
+		    vTaskDelay(pdMS_TO_TICKS(5000U));
+		    continue;
 		}
-		else
-		{
-			PRINTF("Erreur lecture BMP280, status=%ld \r\n", (long)status);
-		}
+
+		magnitude = (centiC < 0) ? -centiC : centiC;
 
 
 		/* TD2 : lire l'heure courante dans la RTC. */
@@ -91,10 +92,12 @@ static void Task_Mesure(void *pvParameters)
 		else
 		{
 			PRINTF("%s", message);
-		}
 
 		/* TD4 : transmettre exactement le même message au XBee. */
-		XBEE_UART_SendString(message);
+			XBEE_UART_SendString(message);
+
+		}
+
 
 
 
@@ -204,9 +207,11 @@ int main(void)
 		{
 			PRINTF("Echec identification BMP280, status=%d\r\n", (int)status);
 			PRINTF("Verifier 3.3V, GND, SDA, SCL, CSB, SDO et adresse. \r\n");
-			//while (1) { } // a adapter au projet
 		}
-		PRINTF("BMP280 detecte.........OK\r\n");
+		else
+		{
+		    PRINTF("BMP280 detecte.........OK\r\n");
+		}
 
 
 		/* TD4 : initialiser la liaison UART utilisée par le XBee. */
@@ -230,7 +235,7 @@ int main(void)
 
 
 		if (xTaskCreate(Task_Mesure,
-								"Mesure",
+								"Task_Mesure",
 								256U,
 								NULL,
 								1U,
@@ -245,7 +250,7 @@ int main(void)
 
 		/* TD5 : créer Task_LED. Compléter tous les paramètres requis. */
 		if (xTaskCreate(Task_LED,
-						"LED",
+						"Task_LED",
 						256U,
 						NULL,
 						1U,
